@@ -1,0 +1,12 @@
+.venv
+.vscode
+build/*
+!build/.gitkeep
+trash/
+Readme2.md
+uart0_readme.md
+readme_draft/
+Pics/*
+!Pics/ch552_proto.png
+
+
