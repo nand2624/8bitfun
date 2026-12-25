@@ -1,9 +1,42 @@
 #ifndef CH552_H
 #define CH552_H
 
+//Safe Mode
+__sfr __at(0xA1) SAFE_MODE;
+
+//CLK Config
+__sfr __at(0xB9) CLOCK_CFG;
+
+//Gpio 
+
+//port1
+__sbit __at(0x90) P1_0;
+__sbit __at(0x91) P1_1;
+__sbit __at(0x92) P1_2;
+__sbit __at(0x93) P1_3;
+__sbit __at(0x94) P1_4;
+__sbit __at(0x95) P1_5;
+__sbit __at(0x96) P1_6;
+__sbit __at(0x97) P1_7;
+
+//port2 is internal
+//__sbit __at(0xA0) P2.0
+
+//port3
+__sbit __at(0xB0) P3_0;
+__sbit __at(0xB1) P3_1;
+__sbit __at(0xB2) P3_2;
+__sbit __at(0xB3) P3_3;
+__sbit __at(0xB4) P3_4;
+__sbit __at(0xB5) P3_5;
+__sbit __at(0xB6) P3_6;
+__sbit __at(0xB7) P3_7;
+
+
 // Interrupt Registers
 __sfr __at(0xA8) IE;    // Interrupt Enable register
 __sfr __at(0xE8) IE_EX; // Extended Interrupt Enable register
+__sbit __at (0xAF) EA;  //  Global Interrupt Enable bit
 //-----------------------------------------------------------------------------------------------------------------------
 // Power Control Register
 __sfr __at(0x87) PCON; // Power control register
@@ -17,14 +50,26 @@ __sfr __at(0x93) P1_DIR_PU; // P1 port direction control and pull-up enable regi
 //-----------------------------------------------------------------------------------------------------------------------
 // Timer Registers
 
+//Timer0/1
 __sfr __at(0x88) TCON; // Timer0/Timer1 configuration register
 __sfr __at(0x89) TMOD; // Timer0/Timer1 modifier register
-
 __sfr __at(0x8C) TH0; // Timer0 High byte
 __sfr __at(0x8A) TL0; // Timer0 Low byte
 __sfr __at(0x8D) TH1; // Timer1 High byte
 
-__sfr __at(0xc9) T2MOD; // Timer2 modifier register
+//Timer2
+__sfr __at(0xC8) T2CON; //Timer2 configuration register
+__sfr __at(0xC9) T2MOD; // Timer2 modifier register
+__sfr __at(0xCD) TH2; // Timer 2 counter high byte
+__sfr __at(0xCC) TL2; // Timer 2 counter low byte
+__sfr16 __at(0xCDCC) T2COUNT;// TL2 and TH2 constitute a 16-bit SFR
+__sfr __at(0xCB) RCAP2H; //Count reload/capature 2 data register high byte
+__sfr __at(0xCA) RCAP2L;//Count reload/capature 2 data register low byte
+__sfr16 __at(0xCBCA) RCAP2;  //RCAP2L and RCAP2H constitute a 16-bit SFR
+__sfr __at(0xCF) T2CAP1H ; //Timer2 capture 1 data high byte (read only)
+__sfr __at(0xCE) T2CAP1L; //T2CAP1L and T2CAP1H constitute a 16-bit SFR
+__sfr16 __at(0xCFCE) T2CAP1;  //T2CAP1L and T2CAP1H constitute a 16-bit SFR
+
 
 //-----------------------------------------------------------------------------------------------------------------------
 // UART Registers
@@ -74,8 +119,16 @@ __sfr __at(0xF8) SPI0_STAT;
 
 //************************************************************************************************************************
 
+// MASK_SYS_CK_SEL
+#define F_24M 0x06
+#define F_16M 0x05 
+#define F_12M 0x04
+#define F_6M 0x03
+#define F_3M  0x02
+#define F_750K 0x01
+#define F_187P5K 0x00
 // IE: interrupt enable register
-#define EA 0x80
+//#define EA 0x80
 #define E_DIS 0x40
 #define ET2 0x20
 #define ES 0x10
@@ -113,6 +166,17 @@ __sfr __at(0xF8) SPI0_STAT;
 #define IT1 0x04
 #define IE0 0x02
 #define IT0 0x01
+
+//T2CON
+#define TF2_CAP1F 0x80 //Timer2 overflow interrupt flag (bT2_CAP1_EN=0) or Timer2 capture 1 interrupt flag (bT2_CAP1_EN =1)
+#define EXF2   0x40 //Timer2 external trigger flag
+#define RCLK   0x20 //UART0 receive clock selection
+#define TCLK   0x10 //UART0 transmit clock selection
+#define EXEN2  0x08 //T2EX trigger enable bit
+#define TR2    0x04 //Timer2 startup/stop bit
+#define C_T2   0x02 //Timer2 clock source selection bit
+#define CP_RL2 0x01 //Timer2 function selection bit. This bit should be forced to be 0 if RCLK or TCLK is 1.
+
 
 // TMOD
 #define bT1_GATE 0x80

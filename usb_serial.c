@@ -1,3 +1,8 @@
+// This example creates a virtual COM port using CDC interface.
+// The baud rate on uart is fixed to 9600 and expect some data loss while transfering more than
+//64 bytes from uart0 to usb serial.
+//(todo, implement double buffer)
+
 #include "usb.h"
 #include <stdio.h>
 #include <string.h>
@@ -142,7 +147,7 @@ void uart_init(void)
 void timer_0_1_init(void)
 {
   T2MOD = bTMR_CLK | bT1_CLK | bT0_CLK; // set fast mode
-  TH1 = 0xD9;                           // set initial timer value
+  TH1 = 0xD9;                           // set initial timer value for auto reload (TH1 = 256 - Fsys / 16 / baud rate ie, 255-(6Mhz/16/9600) ~= 217)
   TMOD = bT1_M1 | bT0_M0;               // set auto reload mode
   TCON = TR1 | TR0;                     // Initialize timer 0 and timer 1
   IE |= EA | ET0;                       // Enable global, uart interrupt and timer0 interrput
@@ -373,7 +378,7 @@ void main(void)
       memcpy(Ep2TxBuffer, uart_buffer, uart_rx_len); // copy data from uart buffer to usb buffer
       uart_rx_done = 0;                              // reset the uart rx flag
       UEP2_T_LEN = uart_rx_len;
-      UEP2_CTRL = UEP2_CTRL & ~MASK_UEP_T_RES | bUEP_T_RES_ACK;
+      UEP2_CTRL = UEP2_CTRL & ~MASK_UEP_T_RES | bUEP_T_RES_ACK;//ACK
     }
 
     if (USBByteCount != 0)

@@ -1,7 +1,6 @@
 # Fun with 8-bit
 
-This repo contains example programs written as a learning exercise while mostly refering to datasheet and few sdk examples.
-For more details, refer to this blogpost. (todo link the blogpost)
+This repo contains example programs written as a learning exercise, mostly by referring to datasheets and a few SDK examples. For more details, refer to this blog post.
 
 ![CH552 protoboard](./Pics/ch552_proto.png)
 
@@ -32,7 +31,7 @@ For more details, refer to this blogpost. (todo link the blogpost)
 4 . Connect the CH552 device to USB in flash mode and execute the flashing script with the corresponding example code.
 
 ``` bash
-   ./flash.sh blink.c
+   ./flash.sh blink.c # Example
 ``` 
 
 
