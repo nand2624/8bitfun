@@ -3,7 +3,7 @@
 #include "timer.c"
 #include "esc_ctrl.c"
 #include "dshot.c"
-
+#include "i2c.c"
 void main(void)
 {
     // (set the clock here first, see below)
@@ -27,7 +27,7 @@ void main(void)
     uint8_t is_armed = 0;
     // P1 ^= 0x02;
 
-    uint16_t throttle = 0;
+    uint16_t throttle = 150;
     uint16_t last_throttle = 0;
 
     uint8_t millis_now = 0;
@@ -45,7 +45,7 @@ void main(void)
         // P1 ^= 0x02;
         millis_now = millis_tick - millis_dshot_last;
 
-        if (is_armed && millis_now >= 5) // update every 5ms (200hz)
+        if (is_armed && millis_now >= 100) // update every 5ms (200hz)
         {
             millis_dshot_last = millis_tick;
 
@@ -55,23 +55,22 @@ void main(void)
                 frame = crc_calc(throttle, TL_BIT); // calculate CRC and append to new frame
                 last_throttle = throttle;
             }
-            send_dshot_frame(frame); // send the new frame with CRC
+            // In main():
+            send_dshot_frame(frame);
+            //WAIT_26us();
 
-           WAIT_30us();
-           uint16_t tel_frame = dshot_tel_frame();
+            uint32_t raw21 = dshot_tel_read_raw21();
+            uint32_t gcr20 = (raw21 ^ (raw21 >> 1)) & 0x0FFFFFUL;
 
-        }
+            uint16_t erpm = 0;
+            uint8_t valid = dshot_tel_decode_erpm(gcr20, &erpm);
 
-        millis_now = millis_tick - millis_throttle_last;
-
-        if (millis_now >= 10) // update every 10ms
-        {
-            millis_throttle_last = millis_tick;
-            throttle++;
-            if (throttle == 2048)
-            {
-                throttle = 48; // reset
-            }
+            i2c_start();
+            i2c_write(0xAA);                          // Dummy address
+            i2c_write(valid);                         // 0x01=OK, 0xE0..0xE4=bad GCR, 0xE2=bad CRC
+            i2c_write((uint8_t)((erpm >> 8) & 0xFF)); // <-- changed from gcr20 to erpm
+            i2c_write((uint8_t)(erpm & 0xFF));        // <-- changed from gcr20 to erpm
+            i2c_stop();
         }
     }
 }

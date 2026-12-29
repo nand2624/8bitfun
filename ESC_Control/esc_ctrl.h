@@ -13,15 +13,17 @@ volatile uint8_t timer2_flag = 0;
 
 volatile uint8_t millis_tick = 0;
 
-#define USE_TELEMETRY 0 // Use telemetry flag for compiler
+#define USE_TELEMETRY 1 // Use telemetry flag for compiler
 
 //define I2C pins
 #define SDA P1_5  // P1.5
 #define SCL P1_4  // P1.4
 
+#define DEBUG_PIN P3_2  
+
 // dshot 
 #define RX_PIN P1_7 // P1.7
-#define TL_BIT USE_TELEMETRY
+#define TL_BIT 0
 #define DS_LOW 29 //1.25uS at 23.1Mhz
 #define DS_HIGH 58 //2.5uS at 23.1Mhz
 
@@ -31,6 +33,9 @@ volatile uint8_t millis_tick = 0;
 
 //timer
 #define T2_Value 63610 // timer 2 reload value for 1000hz
+
+#define TEL_BIT_TICKS 62 /*64 2.67 us at 24 MHz for DShot300 telemetry */
+#define TEL_HALF_TICKS (TEL_BIT_TICKS >> 1)
 
 // todo-add credit for wagminator
 //  5x8 table
@@ -83,7 +88,7 @@ uint16_t dshot_tel_frame(void);
 
 void i2c_start(void);
 void i2c_stop(void);
-void i2c_write(uint8_t byte);
+uint8_t i2c_write(uint8_t byte);
 
 void oled_cmd(uint8_t c);
 void oled_init(void);
@@ -91,6 +96,8 @@ void oled_set_cursor(uint8_t page, uint8_t col);
 void oled_clear(void);
 void oled_putc(uint8_t idx);
 void oled_put_str(uint8_t input_str[32], size_t len);
+uint8_t i2c_write32(uint32_t wide_byte);
+uint16_t dshot_tel_decode_erpm(uint32_t gcr20, uint16_t *erpm_out);
 
 
 #endif

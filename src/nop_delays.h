@@ -28,13 +28,13 @@
   NOP10();              \
   NOP5();               \
   NOP(); // 56 nop's (58 total cycles for 2.5uS including transition at 23.1Mhz)
-
-/*#define NOP_DS_HIGH_0 I2C_delay(); //~ 1.25uS
-   NOP10();          \
+//~ 1.25uS
+#define I2C_delay() \
+  NOP10();          \
   NOP10();          \
   NOP5();           \
   NOP();            \
-  NOP();            \ */
+  NOP();
 
 #define NOP50() \
   NOP10();      \
@@ -43,16 +43,33 @@
   NOP10();      \
   NOP10();
 
-#define WAIT_30us() \
-  NOP50();      \
-  NOP50();      \
-  NOP50();      \
-  NOP50();      \
+// Start here to account for ~5-8 cycles of if/OR overhead per bit:
+#define NOP_TEL_BIT() \
+  NOP10();            \
+  NOP10();            \
+  NOP10();            \
+  NOP10();            \
+  NOP5();              \
+  NOP();              \
+  NOP();              \
+    NOP();              \
+
+#define NOP_TEL_HALF() \
+  NOP10();             \
+  NOP();               \
+  NOP();               \
+  NOP();
+
+#define WAIT_15us() \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
   NOP50();
 
-
-  
-  // Trailing pulse width
+// Trailing pulse width
 // #define NOP_DS_LOW_0() NOP10();NOP10();NOP10();NOP10();NOP5();NOP();NOP();NOP(); //48 cycles make up 2.08us of low trailing width at 23.1Mhz
 // #define NOP_DS_LOW_1() NOP10();NOP5();NOP();NOP();NOP();NOP(); //19 cycles make up for 0.83us of low trailing width at 23.1Mhz (todo: reduce cycles and account for comparision cycles)
 

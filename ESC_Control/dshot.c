@@ -2,7 +2,7 @@
 #include "../src/register.h"
 
 // macro for loop unroll
-//bi-directional dshot (if not flip the logic)
+// bi-directional dshot (if not flip the logic)
 
 #define SEND_BIT(frame, bit_mask) \
   {                               \
@@ -22,7 +22,71 @@
     }                             \
   }
 
-  //bi-directional dshot (if not remove inversion in CRC frame)
+#define SAMPLE_BIT(byte_var, mask) \
+  {                                \
+    if (RX_PIN)                    \
+    {                              \
+      byte_var |= (mask);          \
+    }                              \
+    NOP_TEL_BIT();                 \
+  }
+
+// Standard 5-bit GCR to 4-bit nibble lookup table (0xFF = invalid symbol)
+static const uint8_t gcr_decode_table[32] = {
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0x09, 0x0A, 0x0B, 0xFF, 0x0D, 0x0E, 0x0F,
+    0xFF, 0xFF, 0x02, 0x03, 0xFF, 0x05, 0x06, 0x07,
+    0xFF, 0x00, 0x08, 0x01, 0xFF, 0x04, 0x0C, 0xFF};
+
+uint16_t dshot_tel_decode_erpm(uint32_t gcr20, uint16_t *erpm_out)
+{
+  uint16_t decoded = 0;
+  uint8_t i;
+
+  // Decode four 5-bit GCR symbols into four 4-bit nibbles (MSB first)
+  for (i = 0; i < 4; i++)
+  {
+    uint8_t sym = (uint8_t)((gcr20 >> (15 - (i * 5))) & 0x1F);
+    uint8_t nibble = gcr_decode_table[sym];
+    if (nibble == 0xFF)
+    {
+      return 0xE0 | i; // Invalid GCR symbol (bad read / noise)
+    }
+    decoded = (decoded << 4) | nibble;
+  }
+
+  // Verify 4-bit inverted CRC: ~(d ^ (d >> 4) ^ (d >> 8)) & 0x0F
+  uint16_t payload = decoded >> 4; // 12 bits: eeemmmmmmmmm
+  uint8_t crc = decoded & 0x0F;
+  uint8_t calc_crc = (~(payload ^ (payload >> 4) ^ (payload >> 8))) & 0x0F;
+
+  if (crc != calc_crc)
+  {
+    return 0xE4; // CRC mismatch
+  }
+
+  // Motor stopped (idle) reports 0x0FFF
+  if (payload == 0x0FFF)
+  {
+    *erpm_out = 0;
+    return 1;
+  }
+
+  // Unpack period in microseconds: mantissa << exponent
+  uint16_t period_us = (payload & 0x01FF) << ((payload >> 9) & 0x07);
+  if (period_us == 0)
+  {
+    *erpm_out = 0;
+    return 0;
+  }
+
+  // eRPM (in hundreds of eRPM, or multiply by 100 for raw eRPM)
+  // eRPM = 60,000,000 / period_us
+  *erpm_out = (uint16_t)(600000UL / period_us); // returns eRPM / 100
+  return 1;
+}
+
+// bi-directional dshot (if not remove inversion in CRC frame)
 uint16_t crc_calc(uint16_t throttle, uint8_t request_telemetry)
 {
   uint16_t frame = (throttle << 1) | (request_telemetry ? 1 : 0); // append telemetry bit
@@ -38,7 +102,6 @@ uint16_t crc_decode(uint16_t tel_frame)
   uint8_t crc_value = tel_frame & 0b0000000000001111;
   return crc_value;
 }
-
 
 void send_dshot_frame(uint16_t frame)
 {
@@ -59,73 +122,76 @@ void send_dshot_frame(uint16_t frame)
   SEND_BIT(frame, 0x0004);
   SEND_BIT(frame, 0x0002);
   SEND_BIT(frame, 0x0001);
- 
-  #if USE_TELEMETRY == 0
-    EA = 1;
-  #endif
+  EA = 1;
 }
 
-uint16_t dshot_tel_frame(void) // also enable bank switching
+uint32_t dshot_tel_read_raw21(void)
 {
-  // assumes global interrupts are disabled
-  uint8_t timestamp_old;
-  uint8_t timestamp_new;
-  uint8_t delta_time;
-
-  uint8_t bit_count = 0;
-  uint16_t working_buffer = 0;
   uint8_t timeout = 255;
+  uint8_t b2 = 0, b1 = 0, b0 = 0;
 
-  while (P3_1 != 0) //exit loop if line doesn't go low 
+  EA = 0;
+  WAIT_15us(); // known minimum delay
+
+  // 1. Wait for falling edge
+  while (RX_PIN && --timeout);
+
+  if (timeout == 0)
   {
-    timeout--;
-    if (timeout == 0)
-    {
-      return 0; // timeout occurred
-    }
+    EA = 1;
+    return 0;
   }
 
-  while (bit_count < 16)
-  {
-    timestamp_old = TL0; // record timestamp
-    while ((P3_1) == 0)  // wait till the line is released
-    {
-    }
+  // 2. Align to center of bit 0 (~1.33 us after falling edge)
+  NOP_TEL_HALF();
 
-    timestamp_new = TL0;                        // record current timestamp
-    delta_time = timestamp_new - timestamp_old; // calculate delta
+  // 3. Unrolled 21-bit capture (constant execution time per bit)
+  // Top 5 bits (bits 20..16) -> b2
+  SAMPLE_BIT(b2, 0x10);
+  SAMPLE_BIT(b2, 0x08);
+  SAMPLE_BIT(b2, 0x04);
+  SAMPLE_BIT(b2, 0x02);
+  SAMPLE_BIT(b2, 0x01);
 
-    working_buffer <<= 1; // shift bit to right
-    if (delta_time >= DS_HIGH)
-    {
-      working_buffer |= 0x01; // assign bit 1
-    }
-    bit_count++;
-    if (bit_count < 16) // if 15 bits are recorded, frame is complete thus release.
-    {
-      while ((P3_1) != 0) // if not, wait again till the line triggers
-      {
-      }
-    }
-  }
-  // Frame is complete. copy the result to main buffer, set flag and exit the ISR
-  // tel_frame_ready = 1;
-  EA = 1; // enable global interrupts
-  return working_buffer;
+  // Middle 8 bits (bits 15..8) -> b1
+  SAMPLE_BIT(b1, 0x80);
+  SAMPLE_BIT(b1, 0x40);
+  SAMPLE_BIT(b1, 0x20);
+  SAMPLE_BIT(b1, 0x10);
+  SAMPLE_BIT(b1, 0x08);
+  SAMPLE_BIT(b1, 0x04);
+  SAMPLE_BIT(b1, 0x02);
+  SAMPLE_BIT(b1, 0x01);
+
+  // Bottom 8 bits (bits 7..0) -> b0
+  SAMPLE_BIT(b0, 0x80);
+  SAMPLE_BIT(b0, 0x40);
+  SAMPLE_BIT(b0, 0x20);
+  SAMPLE_BIT(b0, 0x10);
+  SAMPLE_BIT(b0, 0x08);
+  SAMPLE_BIT(b0, 0x04);
+  SAMPLE_BIT(b0, 0x02);
+  SAMPLE_BIT(b0, 0x01);
+
+  EA = 1;
+
+  // Combine into 32-bit raw value (do XOR after returning if testing raw first)
+  return ((uint32_t)b2 << 16) | ((uint32_t)b1 << 8) | b0;
 }
 
 uint8_t dshot_arm_nonblocking(void)
 {
-  static uint16_t ticks = 0; // declare static ticks for tracking
+  static uint8_t ticks = 0; // declare static ticks for tracking
   uint8_t time_now = 0;
   static uint8_t past_time = 0;
 
   time_now = millis_tick - past_time;
-  if (time_now >= 5)
+  if (time_now >= 5) // 5 ticks = 5 ms; frame frequency is around 200Hz
   {
     past_time = millis_tick;
     ticks++;
-    if (ticks >= 65)
+
+    if (ticks >= 100) // 100 * 5 around 500 arming frames (500ms)
     {
       return 1;
     }

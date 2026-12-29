@@ -1,4 +1,4 @@
-//I2C Bit-Bang 400khz
+// I2C Bit-Bang 400khz
 void i2c_start(void)
 {
     // both pins are high (idle condition)
@@ -19,7 +19,7 @@ void i2c_stop(void)
     SDA = 1;     // then toggle SDA high to signal end of transmission
 }
 
-void i2c_write(uint8_t byte)
+uint8_t i2c_write(uint8_t byte)
 {
 
     for (uint8_t i = 0; i < 8; i++) // send address
@@ -37,5 +37,19 @@ void i2c_write(uint8_t byte)
     I2C_delay();
     uint8_t ack = !SDA; // read SDA pins and assign inverted ACK (gpio pin should be configured as quasi)
     SCL = 0;
-    byte = ack; // assign inverted ack as return flag
+    return ack;
+}
+
+uint8_t i2c_write32(uint32_t wide_byte)
+{
+
+    uint8_t ack = 1;
+    i2c_start();
+    i2c_write(0x55); // Dummy byte for testing
+    i2c_write((uint8_t)(wide_byte >> 24)); // byte 3 (MSB)
+    i2c_write((uint8_t)(wide_byte >> 16)); // byte 2
+    i2c_write((uint8_t)(wide_byte >> 8));  // byte 1
+    i2c_write((uint8_t)(wide_byte));       // byte 0 (LSB)
+    i2c_stop();
+    return ack; // 1 only if every byte was ACKed
 }
