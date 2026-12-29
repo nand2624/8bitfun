@@ -49,18 +49,20 @@
   NOP10();            \
   NOP10();            \
   NOP10();            \
-  NOP5();              \
+  NOP5();             \
   NOP();              \
   NOP();              \
-    NOP();              \
+  NOP();
 
 #define NOP_TEL_HALF() \
   NOP10();             \
   NOP();               \
   NOP();               \
+  NOP();               \
   NOP();
 
-#define WAIT_15us() \
+#define WAIT_17us() \
+  NOP50();          \
   NOP50();          \
   NOP50();          \
   NOP50();          \

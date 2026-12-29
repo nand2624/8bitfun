@@ -38,7 +38,7 @@ static const uint8_t gcr_decode_table[32] = {
     0xFF, 0xFF, 0x02, 0x03, 0xFF, 0x05, 0x06, 0x07,
     0xFF, 0x00, 0x08, 0x01, 0xFF, 0x04, 0x0C, 0xFF};
 
-uint16_t dshot_tel_decode_erpm(uint32_t gcr20, uint16_t *erpm_out)
+uint16_t dshot_tel_decode_erpm(uint32_t gcr20, uint32_t *erpm_out)
 {
   uint16_t decoded = 0;
   uint8_t i;
@@ -82,7 +82,7 @@ uint16_t dshot_tel_decode_erpm(uint32_t gcr20, uint16_t *erpm_out)
 
   // eRPM (in hundreds of eRPM, or multiply by 100 for raw eRPM)
   // eRPM = 60,000,000 / period_us
-  *erpm_out = (uint16_t)(600000UL / period_us); // returns eRPM / 100
+  *erpm_out = (60000000UL / period_us); // returns eRPM / 100
   return 1;
 }
 
@@ -131,7 +131,7 @@ uint32_t dshot_tel_read_raw21(void)
   uint8_t b2 = 0, b1 = 0, b0 = 0;
 
   EA = 0;
-  WAIT_15us(); // known minimum delay
+  WAIT_17us(); // known minimum delay
 
   // 1. Wait for falling edge
   while (RX_PIN && --timeout);

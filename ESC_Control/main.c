@@ -1,9 +1,15 @@
+#include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 #include "esc_ctrl.h"
 #include "timer.c"
 #include "esc_ctrl.c"
 #include "dshot.c"
 #include "i2c.c"
+#include "oled.c"
+
+__xdata char buf[32]; //define buffer in XRAM to avoid overflow (ASlink-Error-Could not get 43 consecutive bytes in internal RAM for area DSEG)
+
 void main(void)
 {
     // (set the clock here first, see below)
@@ -27,12 +33,17 @@ void main(void)
     uint8_t is_armed = 0;
     // P1 ^= 0x02;
 
-    uint16_t throttle = 150;
+    uint16_t throttle = 250;
     uint16_t last_throttle = 0;
 
     uint8_t millis_now = 0;
     uint8_t millis_dshot_last = 0;
+    uint8_t millis_oled_last = 0;
     uint8_t millis_throttle_last = 0;
+
+    uint32_t erpm = 0;
+
+    oled_init(); // Initialize OLED display
 
     // arm once after boot
     while (!is_armed) // send 0 for 300ms
@@ -45,7 +56,7 @@ void main(void)
         // P1 ^= 0x02;
         millis_now = millis_tick - millis_dshot_last;
 
-        if (is_armed && millis_now >= 100) // update every 5ms (200hz)
+        if (is_armed && millis_now >= 5) // update every 5ms (200hz)
         {
             millis_dshot_last = millis_tick;
 
@@ -55,22 +66,35 @@ void main(void)
                 frame = crc_calc(throttle, TL_BIT); // calculate CRC and append to new frame
                 last_throttle = throttle;
             }
-            // In main():
             send_dshot_frame(frame);
-            //WAIT_26us();
+            // WAIT_26us();
 
             uint32_t raw21 = dshot_tel_read_raw21();
             uint32_t gcr20 = (raw21 ^ (raw21 >> 1)) & 0x0FFFFFUL;
 
-            uint16_t erpm = 0;
             uint8_t valid = dshot_tel_decode_erpm(gcr20, &erpm);
+        }
+        millis_now = millis_tick - millis_throttle_last;
 
-            i2c_start();
-            i2c_write(0xAA);                          // Dummy address
-            i2c_write(valid);                         // 0x01=OK, 0xE0..0xE4=bad GCR, 0xE2=bad CRC
-            i2c_write((uint8_t)((erpm >> 8) & 0xFF)); // <-- changed from gcr20 to erpm
-            i2c_write((uint8_t)(erpm & 0xFF));        // <-- changed from gcr20 to erpm
-            i2c_stop();
+        if (millis_now >= 10) // update every 10ms
+        {
+            millis_throttle_last = millis_tick;
+            throttle++;
+            if (throttle == 2048)
+            {
+                throttle = 48; // reset
+            }
+        }
+
+        millis_now = millis_tick - millis_oled_last;
+        if (millis_now >= 255)
+        {
+            millis_oled_last = millis_tick;
+            sprintf(buf, "RPM = %lu \n", erpm / MOTOR_POLE_PAIRS);
+
+            oled_clear();
+            oled_set_cursor(0, 0);
+            oled_put_str((uint8_t *)buf, strlen(buf));
         }
     }
 }

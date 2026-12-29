@@ -2,7 +2,6 @@
 #include "esc_ctrl.h"
 #include "../src/register.h"
 
-__sbit __at(0x94) PIN; // 0x94 is P1.4
 
 void rx_tel_isr(void) __interrupt(0) __using(1) // also enable bank switching
 {

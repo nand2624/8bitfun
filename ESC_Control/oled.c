@@ -1,12 +1,10 @@
-//usage guide
-//step1 : Init Oled
-//step2 :Clear oled 
-//step3 :set cursor
-//step4 :put character or string
-
+// usage guide
+// step1 : Init Oled
+// step2 :Clear oled
+// step3 :set cursor
+// step4 :put character or string
 
 #include "./esc_ctrl.h"
-
 
 void oled_cmd(uint8_t c)
 {
@@ -71,9 +69,6 @@ void oled_clear(void)
         i2c_write(0x00);
     i2c_stop();
 }
-
-
-
 void oled_putc(uint8_t idx) // idx = row index in the table
 {
     uint16_t ptr_index = (idx - 32) * 5;
