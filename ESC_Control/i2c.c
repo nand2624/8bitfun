@@ -1,3 +1,7 @@
+
+#include "pins.h"
+#include "../src/nop_delays.h"
+
 // I2C Bit-Bang 400khz
 void i2c_start(void)
 {
@@ -45,7 +49,7 @@ uint8_t i2c_write32(uint32_t wide_byte)
 
     uint8_t ack = 1;
     i2c_start();
-    i2c_write(0x55); // Dummy byte for testing
+    i2c_write(0x55);                       // Dummy byte for testing
     i2c_write((uint8_t)(wide_byte >> 24)); // byte 3 (MSB)
     i2c_write((uint8_t)(wide_byte >> 16)); // byte 2
     i2c_write((uint8_t)(wide_byte >> 8));  // byte 1

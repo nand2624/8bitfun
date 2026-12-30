@@ -71,6 +71,20 @@
   NOP50();          \
   NOP50();
 
+#define WAIT_25us() \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();          \
+  NOP50();
+
 // Trailing pulse width
 // #define NOP_DS_LOW_0() NOP10();NOP10();NOP10();NOP10();NOP5();NOP();NOP();NOP(); //48 cycles make up 2.08us of low trailing width at 23.1Mhz
 // #define NOP_DS_LOW_1() NOP10();NOP5();NOP();NOP();NOP();NOP(); //19 cycles make up for 0.83us of low trailing width at 23.1Mhz (todo: reduce cycles and account for comparision cycles)

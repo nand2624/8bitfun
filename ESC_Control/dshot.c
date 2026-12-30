@@ -1,5 +1,8 @@
 #include "../src/nop_delays.h"
 #include "../src/register.h"
+#include "pins.h"
+
+volatile uint16_t frame; // send a non-zero to initialize with unarmed state
 
 // macro for loop unroll
 // bi-directional dshot (if not flip the logic)
@@ -134,7 +137,8 @@ uint32_t dshot_tel_read_raw21(void)
   WAIT_17us(); // known minimum delay
 
   // 1. Wait for falling edge
-  while (RX_PIN && --timeout);
+  while (RX_PIN && --timeout)
+    ;
 
   if (timeout == 0)
   {
@@ -186,18 +190,19 @@ uint8_t dshot_arm_nonblocking(void)
   static uint8_t past_time = 0;
 
   time_now = millis_tick - past_time;
+  uint16_t frame = crc_calc(0, 0); // send 0 for arming
+
   if (time_now >= 5) // 5 ticks = 5 ms; frame frequency is around 200Hz
   {
     past_time = millis_tick;
     ticks++;
 
-    if (ticks >= 100) // 100 * 5 around 500 arming frames (500ms)
+    if (ticks >= 200) // should be more than 300ms..200*5 is around 1s
     {
       return 1;
     }
     else
     {
-      uint16_t frame = crc_calc(0, 0); // send 0 for arming
       send_dshot_frame(frame);
     }
   }

@@ -1,42 +1,8 @@
-#ifndef ESC_CTRL_H
-#define ESC_CTRL_H
-
-#include <stdint.h>
-#include "../src/register.h"
-#include "../src/nop_delays.h"
-
-volatile uint16_t tel_buffer;
-uint8_t tel_frame_ready;
-
-volatile uint16_t frame = 0; // send a non-zero to initialize with unarmed state
-volatile uint8_t timer2_flag = 0;
-
-volatile uint8_t millis_tick = 0;
-
-#define USE_TELEMETRY 1 // Use telemetry flag for compiler
-
-// define I2C pins
-#define SDA P1_5 // P1.5
-#define SCL P1_4 // P1.4
-
-#define DEBUG_PIN P3_2
-
-// dshot
-#define RX_PIN P1_7 // P1.7
-#define TL_BIT 0
-#define DS_LOW 29  // 1.25uS at 23.1Mhz
-#define DS_HIGH 58 // 2.5uS at 23.1Mhz
-
-#define MOTOR_POLE_PAIRS 2
+#ifndef OLED_H
+#define OLED_H
 
 // oled
 #define OLED_ADDR 0x78 // 0x3C << 1
-
-// timer
-#define T2_Value 63610 // timer 2 reload value for 1000hz
-
-#define TEL_BIT_TICKS 62 /*64 2.67 us at 24 MHz for DShot300 telemetry */
-#define TEL_HALF_TICKS (TEL_BIT_TICKS >> 1)
 
 // todo-add credit for wagminator
 //  5x8 table
@@ -74,29 +40,5 @@ __code const uint8_t OLED_FONT[] = {
     0x3C, 0x40, 0x30, 0x40, 0x3C, 0x44, 0x28, 0x10, 0x28, 0x44, 0x1C, 0xA0, 0xA0, 0xA0, 0x7C,
     0x44, 0x64, 0x54, 0x4C, 0x44, 0x08, 0x08, 0x36, 0x41, 0x41, 0x00, 0x00, 0xFF, 0x00, 0x00,
     0x41, 0x41, 0x36, 0x08, 0x08, 0x08, 0x04, 0x08, 0x10, 0x08, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-
-uint16_t crc_calc(uint16_t throttle, uint8_t request_telemetry);
-void send_dshot_frame(uint16_t frame);
-uint8_t dshot_arm_nonblocking(void);
-
-void timer2_Init(void);
-void timer2_isr(void) __interrupt(5);
-void timer0_Init(void);
-// void timer0_isr(void) __interrupt(0);
-
-uint16_t dshot_tel_frame(void);
-
-void i2c_start(void);
-void i2c_stop(void);
-uint8_t i2c_write(uint8_t byte);
-
-void oled_cmd(uint8_t c);
-void oled_init(void);
-void oled_set_cursor(uint8_t page, uint8_t col);
-void oled_clear(void);
-void oled_putc(uint8_t idx);
-void oled_put_str(uint8_t input_str[32], size_t len);
-uint8_t i2c_write32(uint32_t wide_byte);
-uint16_t dshot_tel_decode_erpm(uint32_t gcr20, uint32_t *erpm_out);
 
 #endif

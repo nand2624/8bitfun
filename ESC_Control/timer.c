@@ -1,4 +1,8 @@
-#include "./esc_ctrl.h"
+#include "../src/register.h"
+#include "defs.h"
+
+volatile uint8_t timer2_flag = 0;
+volatile uint8_t millis_tick = 0;
 
 void timer2_Init(void)
 {
@@ -27,4 +31,3 @@ void timer0_Init(void) // timer0 with auto-reload
   T2MOD |= bTMR_CLK | bT0_CLK; // set timer clock to Fsys
   TCON |= TR0;                 // enable Timer 0
 }
-

@@ -1,14 +1,13 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "esc_ctrl.h"
+
 #include "timer.c"
-#include "esc_ctrl.c"
 #include "dshot.c"
-#include "i2c.c"
+// #include "i2c.c"
 #include "oled.c"
 
-__xdata char buf[32]; //define buffer in XRAM to avoid overflow (ASlink-Error-Could not get 43 consecutive bytes in internal RAM for area DSEG)
+__xdata char buf[32]; // define buffer in XRAM to avoid overflow (ASlink-Error-Could not get 43 consecutive bytes in internal RAM for area DSEG)
 
 void main(void)
 {
@@ -66,14 +65,15 @@ void main(void)
                 frame = crc_calc(throttle, TL_BIT); // calculate CRC and append to new frame
                 last_throttle = throttle;
             }
+            // send dshot frame with throttle value and CRC
             send_dshot_frame(frame);
-            // WAIT_26us();
 
+            // Capture and decode the received frame
             uint32_t raw21 = dshot_tel_read_raw21();
             uint32_t gcr20 = (raw21 ^ (raw21 >> 1)) & 0x0FFFFFUL;
-
-            uint8_t valid = dshot_tel_decode_erpm(gcr20, &erpm);
+            dshot_tel_decode_erpm(gcr20, &erpm);
         }
+
         millis_now = millis_tick - millis_throttle_last;
 
         if (millis_now >= 10) // update every 10ms

@@ -4,7 +4,8 @@
 // step3 :set cursor
 // step4 :put character or string
 
-#include "./esc_ctrl.h"
+#include "i2c.c"
+#include "oled.h"
 
 void oled_cmd(uint8_t c)
 {
